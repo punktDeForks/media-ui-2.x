@@ -99,11 +99,16 @@ export class AssetUploadScreen extends React.PureComponent<AssetUploadScreenProp
     getInitialState = () => {
         const { frontendConfiguration, constraints, type } = this.props;
 
+        // The Neos asset editor passes "image/*" if no media types are configured, which would prevent uploading other files
+        const isAssetEditorDefault =
+            type !== 'images' && constraints?.mediaTypes?.length === 1 && constraints.mediaTypes[0] === 'image/*';
+
         return {
             applicationContext: 'selection' as ApplicationContext,
             featureFlags: frontendConfiguration,
             constraints: {
                 ...(constraints || {}),
+                mediaTypes: isAssetEditorDefault ? [] : constraints?.mediaTypes ?? [],
                 assetType: type === 'images' ? 'image' : type,
             },
         };
