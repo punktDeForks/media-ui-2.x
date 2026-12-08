@@ -48,11 +48,11 @@ type Mutation {
   deleteAssetCollection(id: AssetCollectionId! assetSourceId: AssetSourceId!): MutationResult!
   updateAssetCollection(id: AssetCollectionId! assetSourceId: AssetSourceId! title: AssetCollectionTitle tagIds: [TagId!]): MutationResult!
   setAssetCollectionParent(id: AssetCollectionId! assetSourceId: AssetSourceId! parent: AssetCollectionId): MutationResult!
-  replaceAsset(id: AssetId! assetSourceId: AssetSourceId! file: UploadedFileInput! options: AssetReplacementOptionsInput!): FileUploadResult!
+  replaceAsset(id: AssetId! assetSourceId: AssetSourceId! file: UploadedFileInput! options: AssetReplacementOptionsInput! uploadProperties: UploadPropertyInput): FileUploadResult!
   editAsset(id: AssetId! assetSourceId: AssetSourceId! filename: Filename! options: AssetEditOptionsInput!): MutationResult!
   importAsset(id: AssetId! assetSourceId: AssetSourceId!): Asset
-  uploadFile(file: UploadedFileInput! assetSourceId: AssetSourceId! tagId: TagId assetCollectionId: AssetCollectionId): FileUploadResult!
-  uploadFiles(files: [UploadedFileInput!]! assetSourceId: AssetSourceId! tagId: TagId assetCollectionId: AssetCollectionId): [FileUploadResult!]!
+  uploadFile(file: UploadedFileInput! assetSourceId: AssetSourceId! tagId: TagId assetCollectionId: AssetCollectionId uploadProperties: UploadPropertyInput): FileUploadResult!
+  uploadFiles(files: [UploadedFileInput!]! assetSourceId: AssetSourceId! tagId: TagId assetCollectionId: AssetCollectionId uploadProperties: [UploadPropertyInput!]): [FileUploadResult!]!
   createTag(label: TagLabel! assetSourceId: AssetSourceId! assetCollectionId: AssetCollectionId): Tag!
   updateTag(id: TagId! assetSourceId: AssetSourceId! label: TagLabel): Tag!
   deleteTag(id: TagId! assetSourceId: AssetSourceId!): MutationResult!
@@ -282,6 +282,18 @@ type Config {
   supportsMetadataEditing: Boolean!
   """ Unique identifier of an Asset collection (e.g. "neos") """
   defaultAssetCollectionId: AssetCollectionId
+  """ Whether the title field is shown in the upload dialog """
+  uploadPropertyShowTitle: Boolean
+  """ Whether the title field is required in the upload dialog """
+  uploadPropertyRequireTitle: Boolean
+  """ Whether the caption field is shown in the upload dialog """
+  uploadPropertyShowCaption: Boolean
+  """ Whether the caption field is required in the upload dialog """
+  uploadPropertyRequireCaption: Boolean
+  """ Whether the copyright notice field is shown in the upload dialog """
+  uploadPropertyShowCopyrightNotice: Boolean
+  """ Whether the copyright notice field is required in the upload dialog """
+  uploadPropertyRequireCopyrightNotice: Boolean
 }
 
 scalar ServiceId
@@ -387,7 +399,7 @@ type MutationResult {
 input UploadedFileInput {
   size: Int!
   errorStatus: Int!
-  streamOrFile: String
+  streamOrFile: String!
   clientFilename: String
   clientMediaType: String
 }
@@ -397,11 +409,21 @@ input AssetReplacementOptionsInput {
   keepOriginalFilename: Boolean!
 }
 
+input UploadPropertyInput {
+  """ File name the properties belong to (must match the corresponding UploadedFile.clientFilename for multi-file uploads) """
+  filename: String!
+  title: String
+  caption: String
+  copyrightNotice: String
+}
+
 type FileUploadResult {
   success: Boolean!
   result: String!
   """ Base file name including extension (e.g. "some-file.pdf") """
   filename: Filename
+  """ Unique identifier (UUID) of an Asset """
+  assetId: AssetId
 }
 
 input AssetEditOptionsInput {
