@@ -1,13 +1,14 @@
 import * as React from 'react';
 import { useCallback, useEffect } from 'react';
 import cx from 'classnames';
-import { useRecoilState } from 'recoil';
+import { useRecoilState, useRecoilValue } from 'recoil';
 
 import { Button } from '@neos-project/react-ui-components';
 
 import { useIntl, useNotify } from '@media-ui/core';
 import theme from '@media-ui/core/src/Theme.module.css';
 import { useConfigQuery } from '@media-ui/core/src/hooks';
+import { constraintsState } from '@media-ui/core/src/state';
 import { useUploadDialogState, useUploadFiles } from '@media-ui/feature-asset-upload/src/hooks';
 import { PreviewSection, UploadSection } from '@media-ui/feature-asset-upload/src/components';
 import { uploadPossibleState } from '@media-ui/feature-asset-upload/src/state';
@@ -25,6 +26,7 @@ const NewAssetUpload: React.FC<NewAssetUploadProps> = ({ onComplete }) => {
     const { state: dialogState, setFiles } = useUploadDialogState();
     const { config } = useConfigQuery();
     const [uploadPossible, setUploadPossible] = useRecoilState(uploadPossibleState);
+    const constraints = useRecoilValue(constraintsState);
 
     useEffect(() => {
         const noRequiredFields =
@@ -126,6 +128,7 @@ const NewAssetUpload: React.FC<NewAssetUploadProps> = ({ onComplete }) => {
                 loading={loading}
                 onSetFiles={handleSetFiles}
                 maxFiles={1}
+                acceptedFileTypes={constraints.mediaTypes?.length > 0 ? constraints.mediaTypes : ''}
             />
             <PreviewSection
                 files={dialogState.files}
