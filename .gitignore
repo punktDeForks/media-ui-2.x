@@ -22,8 +22,6 @@ yarn-error.log
 # Compiled assets.
 #
 /packages/dev-server/dist
-Resources/Public/Assets
-Resources/Public/AssetEditor
 
 #
 # editors / IDEs
@@ -32,3 +30,11 @@ Resources/Public/AssetEditor
 .idea/
 /screenshots
 /packages/dev-server/public/dist
+notes/
+
+# 
+# AI & Agent
+#
+.cursor/
+.cursorrules
+.claude-flow/

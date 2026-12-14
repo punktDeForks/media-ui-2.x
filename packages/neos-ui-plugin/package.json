@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@apollo/client": "catalog:",
+    "@media-ui/asset-upload-screen": "workspace:*",
     "@media-ui/media-details-screen": "workspace:*",
     "@media-ui/media-selection-screen": "workspace:*",
     "@neos-project/neos-ui-extensibility": "^8.4.4",

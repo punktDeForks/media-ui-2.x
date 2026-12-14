@@ -11,6 +11,12 @@ const CONFIG = gql`
             canManageTags
             canManageAssets
             supportsMetadataEditing
+            uploadPropertyShowTitle
+            uploadPropertyRequireTitle
+            uploadPropertyShowCaption
+            uploadPropertyRequireCaption
+            uploadPropertyShowCopyrightNotice
+            uploadPropertyRequireCopyrightNotice
         }
     }
 `;

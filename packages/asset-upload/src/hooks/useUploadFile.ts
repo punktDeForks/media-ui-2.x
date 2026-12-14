@@ -13,16 +13,26 @@ export default function useUploadFile() {
     const tagId = useRecoilValue(selectedTagIdState(assetSourceId));
     const assetCollectionId = useRecoilValue(selectedAssetCollectionIdState(assetSourceId));
 
-    const uploadFile = (file: File) =>
-        action({
+    const uploadFile = (file: UploadedFile) => {
+        const hasProperties = !!(file.title || file.caption || file.copyrightNotice);
+        return action({
             variables: {
                 file,
                 assetSourceId,
                 tagId,
                 assetCollectionId,
+                uploadProperties: hasProperties
+                    ? {
+                          filename: file.name,
+                          title: file.title || undefined,
+                          caption: file.caption || undefined,
+                          copyrightNotice: file.copyrightNotice || undefined,
+                      }
+                    : null,
             },
             refetchQueries: ['ASSET_COLLECTIONS'],
         });
+    };
 
     return { uploadFile, uploadState: data?.uploadFile || {}, error, loading };
 }

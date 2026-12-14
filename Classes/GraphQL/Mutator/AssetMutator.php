@@ -329,6 +329,7 @@ class AssetMutator
         Types\AssetSourceId $assetSourceId,
         Types\UploadedFile $file,
         Types\AssetReplacementOptions $options,
+        ?Types\UploadProperty $uploadProperties = null,
     ): Types\FileUploadResult {
         $asset = $this->assetSourceContext->getAsset($id, $assetSourceId);
         if (!$asset) {
@@ -385,6 +386,10 @@ class AssetMutator
                     $resource,
                     $options->toArray()
                 );
+                if ($uploadProperties) {
+                    $this->applyUploadProperties($asset, $uploadProperties);
+                    $this->assetRepository->update($asset);
+                }
                 return Types\FileUploadResult::fromSuccess(self::STATE_REPLACED, Types\Filename::fromString($filename));
             } catch (\Exception $e) {
                 $this->logger->error(
@@ -488,6 +493,7 @@ class AssetMutator
         Types\AssetSourceId $assetSourceId,
         ?Types\TagId $tagId = null,
         ?Types\AssetCollectionId $assetCollectionId = null,
+        ?Types\UploadProperty $uploadProperties = null,
     ): Types\FileUploadResult {
         if ($assetSourceId->value !== 'neos') {
             return Types\FileUploadResult::fromError(self::STATE_UNSUPPORTED);
@@ -514,40 +520,56 @@ class AssetMutator
                 $resource->setMediaType($file->clientMediaType);
             }
 
-            if (!$this->assetRepository->findOneByResourceSha1($resource->getSha1())) {
-                try {
-                    $className = $this->mappingStrategy->map($resource);
-                    /** @var Asset $asset */
-                    $asset = new $className($resource);
+            $existingAsset = $this->assetRepository->findOneByResourceSha1($resource->getSha1());
+            if ($existingAsset !== null) {
+                // An asset with the same content (sha1) already exists – report its name so the
+                // editor can see which asset in the media library the upload was deduplicated to.
+                $existingResource = $existingAsset->getResource();
+                return Types\FileUploadResult::fromExists(
+                    $existingResource !== null ? Types\Filename::fromString($existingResource->getFilename()) : null,
+                    Types\AssetId::fromString($this->persistenceManager->getIdentifierByObject($existingAsset))
+                );
+            }
 
-                    if ($this->persistenceManager->isNewObject($asset)) {
-                        if ($tagId) {
-                            /** @var Tag|null $tag */
-                            $tag = $this->tagRepository->findByIdentifier($tagId->value);
-                            if ($tag) {
-                                $asset->addTag($tag);
-                            }
-                        }
-                        if ($assetCollectionId) {
-                            /** @var AssetCollection $assetCollection */
-                            $assetCollection = $this->assetCollectionRepository->findByIdentifier(
-                                $assetCollectionId->value
-                            );
-                        } else {
-                            // Assign the asset to the asset collection of the site it has been uploaded to
-                            $assetCollection = $this->assetCollectionService->getDefaultCollectionForCurrentSite();
-                        }
-                        if ($assetCollection) {
-                            $asset->setAssetCollections(new ArrayCollection([$assetCollection]));
-                        }
-
-                        $this->assetRepository->add($asset);
-                        $result = self::STATE_ADDED;
-                        return Types\FileUploadResult::fromSuccess($result, Types\Filename::fromString($filename));
+            try {
+                $className = $this->mappingStrategy->map($resource);
+                /** @var Asset $asset */
+                $asset = new $className($resource);
+                if ($this->persistenceManager->isNewObject($asset)) {
+                    if ($uploadProperties) {
+                        $this->applyUploadProperties($asset, $uploadProperties);
                     }
-                } catch (IllegalObjectTypeException $e) {
-                    $this->logger->error('Type of uploaded file cannot be stored: ' . $e->getMessage());
+                    if ($tagId) {
+                        /** @var Tag|null $tag */
+                        $tag = $this->tagRepository->findByIdentifier($tagId->value);
+                        if ($tag) {
+                            $asset->addTag($tag);
+                        }
+                    }
+                    if ($assetCollectionId) {
+                        /** @var AssetCollection $assetCollection */
+                        $assetCollection = $this->assetCollectionRepository->findByIdentifier(
+                            $assetCollectionId->value
+                        );
+                    } else {
+                        // Assign the asset to the asset collection of the site it has been uploaded to
+                        $assetCollection = $this->assetCollectionService->getDefaultCollectionForCurrentSite();
+                    }
+                    if ($assetCollection) {
+                        $asset->setAssetCollections(new ArrayCollection([$assetCollection]));
+                    }
+
+                    $this->assetRepository->add($asset);
+                    $result = self::STATE_ADDED;
+                    $assetId = Types\AssetId::fromString($this->persistenceManager->getIdentifierByObject($asset));
+                    return Types\FileUploadResult::fromSuccess(
+                        $result,
+                        Types\Filename::fromString($filename),
+                        $assetId
+                    );
                 }
+            } catch (IllegalObjectTypeException $e) {
+                $this->logger->error('Type of uploaded file cannot be stored: ' . $e->getMessage());
             }
         }
 
@@ -563,6 +585,7 @@ class AssetMutator
         Types\AssetSourceId $assetSourceId,
         ?Types\TagId $tagId = null,
         ?Types\AssetCollectionId $assetCollectionId = null,
+        ?Types\UploadPropertys $uploadProperties = null,
     ): Types\FileUploadResults {
         if ($assetSourceId->value !== 'neos') {
             return Types\FileUploadResults::fromArray([
@@ -571,13 +594,28 @@ class AssetMutator
         }
         $results = [];
         foreach ($files as $file) {
+            $properties = $uploadProperties?->findByFilename($file->clientFilename);
             $results[$file->clientFilename] = $this->uploadFile(
                 $file,
                 $assetSourceId,
                 $tagId,
                 $assetCollectionId,
+                $properties,
             );
         }
         return Types\FileUploadResults::fromArray($results);
+    }
+
+    private function applyUploadProperties(Asset $asset, Types\UploadProperty $properties): void
+    {
+        if ($properties->title !== null && $properties->title !== '') {
+            $asset->setTitle($properties->title);
+        }
+        if ($properties->caption !== null && $properties->caption !== '') {
+            $asset->setCaption($properties->caption);
+        }
+        if ($properties->copyrightNotice !== null && $properties->copyrightNotice !== '') {
+            $asset->setCopyrightNotice($properties->copyrightNotice);
+        }
     }
 }

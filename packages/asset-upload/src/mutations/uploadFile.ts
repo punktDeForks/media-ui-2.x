@@ -6,11 +6,19 @@ const UPLOAD_FILE = gql`
         $assetSourceId: AssetSourceId!
         $tagId: TagId
         $assetCollectionId: AssetCollectionId
+        $uploadProperties: UploadPropertyInput
     ) {
-        uploadFile(file: $file, assetSourceId: $assetSourceId, tagId: $tagId, assetCollectionId: $assetCollectionId) {
+        uploadFile(
+            file: $file
+            assetSourceId: $assetSourceId
+            tagId: $tagId
+            assetCollectionId: $assetCollectionId
+            uploadProperties: $uploadProperties
+        ) {
             filename
             success
             result
+            assetId
         }
     }
 `;

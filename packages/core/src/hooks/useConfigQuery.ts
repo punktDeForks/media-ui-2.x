@@ -12,6 +12,12 @@ interface ConfigQueryResult {
         canManageTags: boolean;
         canManageAssets: boolean;
         supportsMetadataEditing: boolean;
+        uploadPropertyShowTitle: boolean;
+        uploadPropertyRequireTitle: boolean;
+        uploadPropertyShowCaption: boolean;
+        uploadPropertyRequireCaption: boolean;
+        uploadPropertyShowCopyrightNotice: boolean;
+        uploadPropertyRequireCopyrightNotice: boolean;
     };
 }
 
@@ -25,6 +31,12 @@ const DEFAULT_CONFIG: ConfigQueryResult = {
         canManageTags: false,
         canManageAssets: false,
         supportsMetadataEditing: false,
+        uploadPropertyShowTitle: false,
+        uploadPropertyRequireTitle: false,
+        uploadPropertyShowCaption: false,
+        uploadPropertyRequireCaption: false,
+        uploadPropertyShowCopyrightNotice: false,
+        uploadPropertyRequireCopyrightNotice: false,
     },
 };
 
